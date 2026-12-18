@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Web Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for history panel */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+        /* Subtle press animation for calculator buttons */
+        .calc-btn {
+            transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .calc-btn:active, .calc-btn.btn-active {
+            transform: scale(0.94);
+        }
+        /* Smooth slide/fade transition for history panel on mobile/desktop */
+        .history-panel {
+            transition: max-height 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 sm:p-6">
+
+    <!-- Main App Container -->
+    <div class="w-full max-w-4xl flex flex-col md:flex-row gap-4 md:gap-6 items-stretch justify-center">
+
+        <!-- Calculator Card -->
+        <div class="w-full md:w-[380px] bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-3xl shadow-2xl shadow-black/60 p-5 sm:p-6 flex flex-col justify-between shrink-0">
+            
+            <!-- Top Bar: Title & History Toggle -->
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]"></div>
+                    <span class="text-xs font-semibold tracking-widest uppercase text-slate-400">Calculator</span>
+                </div>
+                <button 
+                    id="historyToggleBtn" 
+                    aria-label="Toggle calculation history"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 text-xs font-medium transition-colors border border-slate-700/60"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M12 7v5l4 2"/>
+                    </svg>
+                    <span id="historyToggleText">History</span>
+                </button>
+            </div>
+
+            <!-- Display Area -->
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col justify-end min-h-[120px] sm:min-h-[136px] text-right overflow-hidden">
+                <!-- Previous Expression / Live Preview -->
+                <div id="expressionDisplay" class="text-slate-400 text-sm sm:text-base font-normal min-h-[24px] break-all tracking-wide mb-1">
+                    
+                </div>
+                <!-- Main Current Value / Result -->
+                <div id="resultDisplay" class="text-slate-50 text-4xl sm:text-5xl font-light tracking-tight overflow-x-auto custom-scrollbar whitespace-nowrap">
+                    0
+                </div>
+            </div>
+
+            <!-- Keypad Grid -->
+            <div class="grid grid-cols-4 gap-3">
+                <!-- Row 1: Functions -->
+                <button data-action="clear" data-key="Escape" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 text-rose-400 font-semibold text-lg shadow-sm border border-slate-700/50">
+                    AC
+                </button>
+                <button data-action="delete" data-key="Backspace" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-lg flex items-center justify-center shadow-sm border border-slate-700/50" aria-label="Delete last character">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+                        <line x1="18" y1="9" x2="12" y2="15"/>
+                        <line x1="12" y1="9" x2="18" y2="15"/>
+                    </svg>
+                </button>
+                <button data-action="percent" data-key="%" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-lg shadow-sm border border-slate-700/50">
+                    %
+                </button>
+                <button data-operator="÷" data-key="/" class="calc-btn h-14 sm:h-16 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 font-semibold text-2xl shadow-sm border border-indigo-500/30">
+                    ÷
+                </button>
+
+                <!-- Row 2 -->
+                <button data-number="7" data-key="7" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    7
+                </button>
+                <button data-number="8" data-key="8" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    8
+                </button>
+                <button data-number="9" data-key="9" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    9
+                </button>
+                <button data-operator="×" data-key="*" class="calc-btn h-14 sm:h-16 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 font-semibold text-2xl shadow-sm border border-indigo-500/30">
+                    ×
+                </button>
+
+                <!-- Row 3 -->
+                <button data-number="4" data-key="4" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    4
+                </button>
+                <button data-number="5" data-key="5" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    5
+                </button>
+                <button data-number="6" data-key="6" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    6
+                </button>
+                <button data-operator="-" data-key="-" class="calc-btn h-14 sm:h-16 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 font-semibold text-2xl shadow-sm border border-indigo-500/30">
+                    −
+                </button>
+
+                <!-- Row 4 -->
+                <button data-number="1" data-key="1" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    1
+                </button>
+                <button data-number="2" data-key="2" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    2
+                </button>
+                <button data-number="3" data-key="3" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    3
+                </button>
+                <button data-operator="+" data-key="+" class="calc-btn h-14 sm:h-16 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 font-semibold text-2xl shadow-sm border border-indigo-500/30">
+                    +
+                </button>
+
+                <!-- Row 5 -->
+                <button data-action="negate" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-200 font-medium text-lg border border-slate-700/30">
+                    +/−
+                </button>
+                <button data-number="0" data-key="0" class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-medium text-xl border border-slate-700/30">
+                    0
+                </button>
+                <button data-number="." data-key="." class="calc-btn h-14 sm:h-16 rounded-2xl bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 font-semibold text-2xl border border-slate-700/30">
+                    .
+                </button>
+                <button data-action="equals" data-key="Enter" class="calc-btn h-14 sm:h-16 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-2xl shadow-lg shadow-indigo-500/25 border border-indigo-400/50">
+                    =
+                </button>
+            </div>
+            
+            <!-- Subtle Keyboard Hint -->
+            <p class="text-[11px] text-slate-500 text-center mt-4">
+                Keyboard supported • Enter to calculate • Esc to clear
+            </p>
+        </div>
+
+        <!-- History Panel (Toggleable) -->
+        <aside 
+            id="historyPanel" 
+            class="history-panel hidden w-full md:w-[300px] bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl shadow-2xl shadow-black/50 p-5 flex-col max-h-[360px] md:max-h-[560px]"
+        >
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800/80">
+                <h2 class="text-sm font-semibold text-slate-200 tracking-wide">Calculation History</h2>
+                <button 
+                    id="clearHistoryBtn" 
+                    class="text-xs text-slate-400 hover:text-rose-400 transition-colors px-2 py-1 rounded-lg hover:bg-slate-800"
+                    title="Clear all history"
+                >
+                    Clear
+                </button>
+            </div>
+
+            <!-- Scrollable History List -->
+            <div id="historyList" class="flex-1 overflow-y-auto custom-scrollbar space-y-2.5 pr-1">
+                <div id="emptyHistoryMsg" class="h-full flex flex-col items-center justify-center text-slate-500 text-sm py-10 text-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mb-2 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <p>No calculations yet.</p>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        /**
+         * Modern Calculator Application State & Logic
+         */
+        class Calculator {
+            constructor() {
+                // DOM Elements
+                this.expressionDisplay = document.getElementById('expressionDisplay');
+                this.resultDisplay = document.getElementById('resultDisplay');
+                this.historyPanel = document.getElementById('historyPanel');
+                this.historyList = document.getElementById('historyList');
+                this.emptyHistoryMsg = document.getElementById('emptyHistoryMsg');
+                this.historyToggleBtn = document.getElementById('historyToggleBtn');
+                this.historyToggleText = document.getElementById('historyToggleText');
+                this.clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+                // Calculator State
+                this.currentInput = '0';
+                this.previousInput = '';
+                this.operator = null;
+                this.shouldResetInput = false;
+                this.history = [];
+                this.isHistoryVisible = false;
+
+                this.initEventListeners();
+                this.updateDisplay();
+            }
+
+            /**
+             * Attach click and keyboard event listeners
+             */
+            initEventListeners() {
+                // Number buttons
+                document.querySelectorAll('[data-number]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.appendNumber(btn.dataset.number);
+                    });
+                });
+
+                // Operator buttons
+                document.querySelectorAll('[data-operator]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.chooseOperator(btn.dataset.operator);
+                    });
+                });
+
+                // Action buttons
+                document.querySelectorAll('[data-action]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.dataset.action;
+                        if (action === 'clear') this.clear();
+                        if (action === 'delete') this.delete();
+                        if (action === 'percent') this.percentage();
+                        if (action === 'negate') this.toggleSign();
+                        if (action === 'equals') this.compute();
+                    });
+                });
+
+                // History toggle
+                this.historyToggleBtn.addEventListener('click', () => this.toggleHistory());
+                this.clearHistoryBtn.addEventListener('click', () => this.clearHistory());
+
+                // Full Keyboard Support
+                document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+            }
+
+            /**
+             * Handle keyboard inputs and trigger subtle visual feedback on buttons
+             */
+            handleKeyboard(e) {
+                const key = e.key;
+
+                // Prevent default browser actions for calculator keys
+                if (['/', 'Enter', ' '].includes(key)) {
+                    e.preventDefault();
+                }
+
+                if ((key >= '0' && key <= '9') || key === '.') {
+                    this.appendNumber(key);
+                    this.flashButton(`[data-key="${key}"]`);
+                } else if (key === '+') {
+                    this.chooseOperator('+');
+                    this.flashButton('[data-key="+"]');
+                } else if (key === '-') {
+                    this.chooseOperator('-');
+                    this.flashButton('[data-key="-"]');
+                } else if (key === '*') {
+                    this.chooseOperator('×');
+                    this.flashButton('[data-key="*"]');
+                } else if (key === '/') {
+                    this.chooseOperator('÷');
+                    this.flashButton('[data-key="/"]');
+                } else if (key === 'Enter' || key === '=') {
+                    this.compute();
+                    this.flashButton('[data-key="Enter"]');
+                } else if (key === 'Backspace') {
+                    this.delete();
+                    this.flashButton('[data-key="Backspace"]');
+                } else if (key === 'Escape') {
+                    this.clear();
+                    this.flashButton('[data-key="Escape"]');
+                } else if (key === '%') {
+                    this.percentage();
+                    this.flashButton('[data-key="%"]');
+                }
+            }
+
+            /**
+             * Temporarily highlights the button pressed via keyboard
+             */
+            flashButton(selector) {
+                const btn = document.querySelector(selector);
+                if (!btn) return;
+                btn.classList.add('btn-active');
+                setTimeout(() => btn.classList.remove('btn-active'), 110);
+            }
+
+            /**
+             * Reset calculator to default state
+             */
+            clear() {
+                this.currentInput = '0';
+                this.previousInput = '';
+                this.operator = null;
+                this.shouldResetInput = false;
+                this.updateDisplay();
+            }
+
+            /**
+             * Delete the last digit or decimal point
+             */
+            delete() {
+                if (this.shouldResetInput) {
+                    this.currentInput = '0';
+                    this.shouldResetInput = false;
+                    this.updateDisplay();
+                    return;
+                }
+                if (this.currentInput === 'Error') {
+                    this.clear();
+                    return;
+                }
+                if (this.currentInput.length === 1 || (this.currentInput.length === 2 && this.currentInput.startsWith('-'))) {
+                    this.currentInput = '0';
+                } else {
+                    this.currentInput = this.currentInput.slice(0, -1);
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Append a number or decimal point to the current input
+             */
+            appendNumber(number) {
+                if (this.currentInput === 'Error') {
+                    this.currentInput = '0';
+                }
+                if (this.shouldResetInput) {
+                    this.currentInput = '';
+                    this.shouldResetInput = false;
+                }
+                // Prevent multiple decimals
+                if (number === '.' && this.currentInput.includes('.')) return;
+                // Handle leading decimal
+                if (number === '.' && this.currentInput === '') {
+                    this.currentInput = '0.';
+                } else if (this.currentInput === '0' && number !== '.') {
+                    this.currentInput = number;
+                } else {
+                    // Limit input length to prevent overflow
+                    if (this.currentInput.replace(/[^0-9]/g, '').length >= 15) return;
+                    this.currentInput += number;
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Select an arithmetic operator
+             */
+            chooseOperator(operator) {
+                if (this.currentInput === 'Error') return;
+                if (this.operator !== null && !this.shouldResetInput) {
+                    this.compute();
+                }
+                this.operator = operator;
+                this.previousInput = this.currentInput;
+                this.shouldResetInput = true;
+                this.updateDisplay();
+            }
+
+            /**
+             * Convert current input to a percentage
+             */
+            percentage() {
+                if (this.currentInput === 'Error') return;
+                const value = parseFloat(this.currentInput);
+                if (isNaN(value)) return;
+                this.currentInput = this.formatResult(value / 100);
+                this.updateDisplay();
+            }
+
+            /**
+             * Toggle positive/negative sign of current input
+             */
+            toggleSign() {
+                if (this.currentInput === 'Error' || this.currentInput === '0') return;
+                if (this.currentInput.startsWith('-')) {
+                    this.currentInput = this.currentInput.slice(1);
+                } else {
+                    this.currentInput = '-' + this.currentInput;
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Perform the calculation and record it in history
+             */
+            compute() {
+                if (this.operator === null || this.previousInput === '') return;
+
+                const prev = parseFloat(this.previousInput);
+                const curr = parseFloat(this.currentInput);
+                if (isNaN(prev) || isNaN(curr)) return;
+
+                let result;
+                const expressionText = `${this.formatNumberForDisplay(this.previousInput)} ${this.operator} ${this.formatNumberForDisplay(this.currentInput)}`;
+
+                switch (this.operator) {
+                    case '+':
+                        result = prev + curr;
+                        break;
+                    case '-':
+                        result = prev - curr;
+                        break;
+                    case '×':
+                        result = prev * curr;
+                        break;
+                    case '÷':
+                        if (curr === 0) {
+                            this.currentInput = 'Error';
+                            this.expressionDisplay.textContent = `${expressionText} =`;
+                            this.previousInput = '';
+                            this.operator = null;
+                            this.shouldResetInput = true;
+                            this.updateDisplay(true);
+                            return;
+                        }
+                        result = prev / curr;
+                        break;
+                    default:
+                        return;
+                }
+
+                const formattedResult = this.formatResult(result);
+                
+                // Save to history
+                this.addHistoryItem(expressionText, formattedResult);
+
+                // Update state for chained calculations
+                this.expressionDisplay.textContent = `${expressionText} =`;
+                this.currentInput = formattedResult;
+                this.operator = null;
+                this.previousInput = '';
+                this.shouldResetInput = true;
+                this.updateDisplay(true);
+            }
+
+            /**
+             * Clean up floating point precision artifacts (e.g., 0.1 + 0.2 = 0.3)
+             */
+            formatResult(num) {
+                if (!isFinite(num)) return 'Error';
+                // Round to 10 decimal places to avoid floating point bugs
+                const rounded = Math.round((num + Number.EPSILON) * 1e10) / 1e10;
+                const str = rounded.toString();
+                if (str.length > 15) {
+                    return rounded.toExponential(6);
+                }
+                return str;
+            }
+
+            /**
+             * Format numbers with thousand separators for readability
+             */
+            formatNumberForDisplay(numberStr) {
+                if (numberStr === 'Error' || numberStr === '') return numberStr;
+                if (numberStr.includes('e')) return numberStr;
+
+                const [integerPart, decimalPart] = numberStr.split('.');
+                let formattedInt = '';
+                if (integerPart === '-') {
+                    formattedInt = '-';
+                } else {
+                    const parsedInt = parseFloat(integerPart);
+                    formattedInt = isNaN(parsedInt) ? '' : parsedInt.toLocaleString('en-US', { maximumFractionDigits: 0 });
+                }
+
+                if (decimalPart !== undefined) {
+                    return `${formattedInt}.${decimalPart}`;
+                }
+                return formattedInt;
+            }
+
+            /**
+             * Update the calculator screen
+             */
+            updateDisplay(keepExpression = false) {
+                this.resultDisplay.textContent = this.formatNumberForDisplay(this.currentInput);
+
+                // Adjust font size dynamically for long numbers
+                const len = this.resultDisplay.textContent.length;
+                if (len > 12) {
+                    this.resultDisplay.className = 'text-slate-50 text-2xl sm:text-3xl font-light tracking-tight overflow-x-auto custom-scrollbar whitespace-nowrap';
+                } else if (len > 9) {
+                    this.resultDisplay.className = 'text-slate-50 text-3xl sm:text-4xl font-light tracking-tight overflow-x-auto custom-scrollbar whitespace-nowrap';
+                } else {
+                    this.resultDisplay.className = 'text-slate-50 text-4xl sm:text-5xl font-light tracking-tight overflow-x-auto custom-scrollbar whitespace-nowrap';
+                }
+
+                if (!keepExpression) {
+                    if (this.operator !== null && this.previousInput !== '') {
+                        this.expressionDisplay.textContent = `${this.formatNumberForDisplay(this.previousInput)} ${this.operator}`;
+                    } else {
+                        this.expressionDisplay.textContent = '';
+                    }
+                }
+            }
+
+            /**
+             * Add an entry to the history list and render it
+             */
+            addHistoryItem(expression, result) {
+                const item = { expression, result };
+                this.history.unshift(item);
+                this.renderHistory();
+            }
+
+            /**
+             * Render the history panel items
+             */
+            renderHistory() {
+                if (this.history.length === 0) {
+                    this.historyList.innerHTML = '';
+                    this.historyList.appendChild(this.emptyHistoryMsg);
+                    return;
+                }
+
+                this.historyList.innerHTML = '';
+                this.history.forEach((item) => {
+                    const div = document.createElement('button');
+                    div.type = 'button';
+                    div.className = 'w-full text-right p-3 rounded-xl bg-slate-800/40 hover:bg-slate-800 border border-slate-700/30 hover:border-indigo-500/40 transition-all group cursor-pointer';
+                    div.innerHTML = `
+                        <div class="text-xs text-slate-400 group-hover:text-slate-300 mb-0.5 break-all">${item.expression} =</div>
+                        <div class="text-lg font-medium text-slate-100 group-hover:text-indigo-300 transition-colors">${this.formatNumberForDisplay(item.result)}</div>
+                    `;
+                    // Clicking a history item loads its result back into the calculator
+                    div.addEventListener('click', () => {
+                        this.currentInput = item.result;
+                        this.shouldResetInput = true;
+                        this.updateDisplay();
+                    });
+                    this.historyList.appendChild(div);
+                });
+            }
+
+            /**
+             * Toggle visibility of the history panel
+             */
+            toggleHistory() {
+                this.isHistoryVisible = !this.isHistoryVisible;
+                if (this.isHistoryVisible) {
+                    this.historyPanel.classList.remove('hidden');
+                    this.historyPanel.classList.add('flex');
+                    this.historyToggleText.textContent = 'Hide History';
+                    this.historyToggleBtn.classList.add('bg-indigo-600/30', 'text-indigo-200', 'border-indigo-500/50');
+                } else {
+                    this.historyPanel.classList.add('hidden');
+                    this.historyPanel.classList.remove('flex');
+                    this.historyToggleText.textContent = 'History';
+                    this.historyToggleBtn.classList.remove('bg-indigo-600/30', 'text-indigo-200', 'border-indigo-500/50');
+                }
+            }
+
+            /**
+             * Clear all history records
+             */
+            clearHistory() {
+                this.history = [];
+                this.renderHistory();
+            }
+        }
+
+        // Initialize the calculator on DOM load
+        window.addEventListener('DOMContentLoaded', () => {
+            new Calculator();
+        });
+    </script>
+</body>
+</html>
